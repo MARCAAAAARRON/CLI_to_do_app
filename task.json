@@ -1,0 +1,14 @@
+[
+    {
+        "name": "Sleeping",
+        "description": "Sleeping is the best medicine",
+        "type": "not important",
+        "completed": false
+    },
+    {
+        "name": "Eating",
+        "description": "After Sleeping you need to eat",
+        "type": "important",
+        "completed": false
+    }
+]
