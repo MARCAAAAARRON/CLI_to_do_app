@@ -1,88 +1,106 @@
-import json
-# tasks = {
-#     'name':[],
-#     'description':[],
-#     'type':[],
-#     'completed':[]
-# }
-FILE_NAME = 'task.json'
 
-def load_task():
-    global tasks
-    try:
-        with open(FILE_NAME, 'r')as file:
-            tasks = json.load(file)
-    except FileNotFoundError:
-        tasks = []
+import sqlite3
 
-def save_task():
-    with open(FILE_NAME, 'w')as file:
-        json.dump(tasks, file, indent=4)
-        print('Successfully saved')
-tasks = []
-# tas_k_name = ''
+
+connection = sqlite3.connect('data.db')
+cursor = connection.cursor()
+
+
+
+cursor.execute('''
+CREATE TABLE IF NOT EXISTS tasks (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL,
+    description TEXT NOT NULL,
+    type TEXT NOT NULL,
+    completed INTEGER NOT NULL
+)
+''')
+connection.commit()
+
+
 def display_tasks():
-    if tasks != []:
-        for index, task in enumerate(tasks, start=1):
-            status = "completed" if task["completed"] else "not completed"
 
-            print(f"{index}. {task['name']}")
-            print(f"Description: {task['description']}")
-            print(f"Type: {task['type']}")
-            print(f"Status: {status}")
-            print()
-    else:
-        print("No tasks found")
 
+    cursor.execute('SELECT * FROM tasks')
+
+    tasks = cursor.fetchall()
+
+    if not tasks:
+        print('No tasks found')
+        return
+
+    for task in tasks:
+        task_id = task[0]
+        name = task[1]
+        description = task[2]
+        task_type = task[3]
+        completed = task[4]
+
+        status = 'completed' if completed else 'not completed'
+
+        print(f'Task {task_id}: {name}')
+        print(f'Description: {description}')
+        print(f'Type: {task_type}')
+        print(f'Status: {status}')
+
+        print()
 def add_task():
-    tasks.append({'name': input('Enter Task Name: '),
-                  'description': input('Enter Task Description: '),
-                  'type': input('Enter Task Type: '),
-                  'completed': False})
+
+    name = input("Enter task name: ")
+    description = input("Enter task description: ")
+    task_type = input("Enter task type: ")
+
+    cursor.execute("""INSERT INTO tasks ( name , description , type , completed ) VALUES (?, ?, ?, ?)""",(name, description, task_type, 0))
+
+    connection.commit()
+
+    print("Task added successfully")
 def remove_tasks():
-    while True:
-        delete_choice = int(input('Enter the number that you want to delete:'))
-        if 1 <= delete_choice <= len(tasks):
-            tasks.pop(delete_choice - 1)
-            print()
-            print('Task deleted')
-            print()
-            break
+    display_tasks()
+
+    try:
+        task_id = int(input("Enter task id: "))
+
+
+
+        cursor.execute("DELETE FROM tasks WHERE id = ?", (task_id,))
+
+        if cursor.rowcount == 0:
+            print("Task does not exist")
         else:
-            print('Invalid task number')
-# def complete_tasks():
-#     while True:
-#         complete_choice = int(input('Enter the number that you want to complete:'))
-#
-#
-#
-#         if 1 <= complete_choice <= len(tasks):
-#             tasks[complete_choice - 1]['completed'] = True
-#             print('Task completed')
-#             break
-#         else:
-#             print('Invalid task number')
+            connection.commit()
+            print("Task removed successfully")
+    except ValueError:
+        print('Invalid input')
 
 def toggle_task():
     display_tasks()
+    try:
+        task_id = int(input('Enter task id: '))
 
-    if not tasks:
-        return
+        cursor.execute("""Select completed from tasks where id = ?""", (task_id,))
 
-    while True:
-        try:
-            toggle_choice = int(input("Enter task number to toggle: "))
-            if 1 <= toggle_choice <= len(tasks):
-                tasks[toggle_choice - 1]["completed"] = not tasks[toggle_choice - 1]["completed"]
-                print("Task status updated!")
-                break
-            else:
-                print("Invalid task number")
-        except ValueError:
-            print("Please enter a valid number")
+        result = cursor.fetchone()
 
+        if result is None:
+            print('Task not found')
+            return
 
-load_task()
+        current_status = result[0]
+
+        new_status = 0 if current_status else 1
+
+        cursor.execute("""UPDATE tasks 
+                        SET completed =? 
+                        WHERE id = ?""", (new_status, task_id)
+                       )
+
+        connection.commit()
+        print('Task updated')
+    except ValueError:
+        print('Invalid input')
+
 while True:
     print()
     print('=====To=Do=App====')
@@ -97,7 +115,7 @@ while True:
         choice = int(input('Enter your choice:'))
         if choice == 1:
             add_task()
-            save_task()
+
 
 
             display_tasks()
@@ -106,19 +124,18 @@ while True:
 
             print('== View Tasks ==')
             print()
-            # for task in enumerate(tasks, 1):
-            #     print(task)
+
             display_tasks()
         elif choice == 3:
             display_tasks()
             print()
             remove_tasks()
-            save_task()
+
             display_tasks()
 
         elif choice == 4:
             toggle_task()
-            save_task()
+
             display_tasks()
             print()
 
